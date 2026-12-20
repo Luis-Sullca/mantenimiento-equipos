@@ -45,6 +45,8 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+await DatabaseInitializer.EnsureInitializedAsync(app.Configuration, app.Logger);
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

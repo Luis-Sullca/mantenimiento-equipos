@@ -6,25 +6,15 @@ Proyecto Integrador III — Empresa de Coberturas Metálicas (Huachipa).
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
 - SQL Server LocalDB (incluido con Visual Studio / SQL Server Express) o SQL Server
 
-## Cómo levantar el proyecto en otra PC
+## Cómo levantar el proyecto en otra PC (sin usar comandos)
 
-1. **Crear la base de datos**
-   Ejecutar el script `Database/01_Schema_y_Datos.sql` en `(localdb)\MSSQLLocalDB` (con SSMS, Azure Data Studio o `sqlcmd`):
-   ```powershell
-   sqlcmd -S "(localdb)\MSSQLLocalDB" -i "Database\01_Schema_y_Datos.sql"
-   ```
-   *(Si usas otra instancia de SQL Server, actualiza `ConnectionStrings:DefaultConnection` en `MantenimientoEquipos.Api/appsettings.json`.)*
+1. **Clonar el repositorio** usando **GitHub Desktop** o **Visual Studio** (`Clonar un repositorio` → pegar la URL de GitHub).
+2. **Abrir la solución** `MantenimientoEquipos.Api/MantenimientoEquipos.Api.slnx` en **Visual Studio**.
+3. **Presionar el botón Play (▶)** o **F5**:
+   - La aplicación **crea automáticamente la base de datos `MantenimientoEquiposDB`** en SQL Server LocalDB con sus tablas y datos iniciales (no hace falta ejecutar ningún script manual).
+   - Se abrirá el navegador con la aplicación funcionando.
 
-2. **Ejecutar la aplicación (API + Frontend)**
-   ```powershell
-   dotnet run --project MantenimientoEquipos.Api
-   ```
-   Luego abre en el navegador la URL que muestre la consola (por ejemplo `http://localhost:5xxx`).
-
-3. **Ejecutar las pruebas automatizadas**
-   ```powershell
-   dotnet test MantenimientoEquipos.Tests
-   ```
+*(Opcional por consola: `dotnet run --project MantenimientoEquipos.Api` y `dotnet test MantenimientoEquipos.Tests`.)*
 
 ## Usuarios de prueba (clave `123456`)
 - `operario` (Rol: `Operario`)
