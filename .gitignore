@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+
+# Bases de datos locales
+*.mdf
+*.ldf
+
+# Archivos comprimidos
+*.zip

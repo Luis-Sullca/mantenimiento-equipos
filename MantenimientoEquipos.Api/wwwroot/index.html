@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mantenimiento de equipos · Prototipo conectado</title>
+<style>
+:root{--bg:#f4f5f7;--surface:#fff;--ink:#1c2430;--mute:#5d6877;--line:#d9dde3;--accent:#2b5d8a;--accent-ink:#fff;
+--red:#b3261e;--red-bg:#fbe9e7;--amb:#8a5a00;--amb-bg:#fff1cc;--grn:#1f6b45;--grn-bg:#e2f3ea;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#12161c;--surface:#1b2129;--ink:#e8ecf1;--mute:#9aa6b5;--line:#2c3541;--accent:#6aa5d8;--accent-ink:#0d1620;
+--red:#ff9a91;--red-bg:#3a1c1a;--amb:#f2c35a;--amb-bg:#3a2e10;--grn:#7fd3a3;--grn-bg:#15301f}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#12161c;--surface:#1b2129;--ink:#e8ecf1;--mute:#9aa6b5;--line:#2c3541;--accent:#6aa5d8;--accent-ink:#0d1620;--red:#ff9a91;--red-bg:#3a1c1a;--amb:#f2c35a;--amb-bg:#3a2e10;--grn:#7fd3a3;--grn-bg:#15301f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:1rem;margin:0;font-weight:650}
+.rol{font-size:.85rem;color:var(--mute);display:flex;align-items:center;gap:6px}
+select,input,textarea,button{font:inherit;color:var(--ink)}
+select,input,textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:10px;width:100%}
+.rol select{width:auto;padding:6px 8px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+nav a{white-space:nowrap;padding:8px 12px;border-radius:6px;color:var(--mute);text-decoration:none;font-size:.95rem}
+nav a.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:900px;margin:0 auto;padding:16px}
+h2{font-size:1.25rem;margin:4px 0 4px}
+.sub{color:var(--mute);margin:0 0 16px;font-size:.92rem;max-width:60ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px}
+.cnt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.cnt button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px;text-align:left;cursor:pointer}
+.cnt button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.cnt b{display:block;font-size:1.6rem;line-height:1.1}
+.cnt span{font-size:.82rem;color:var(--mute)}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:2px 10px;font-size:.82rem;font-weight:600;white-space:nowrap}
+.chip.r{background:var(--red-bg);color:var(--red)}.chip.a{background:var(--amb-bg);color:var(--amb)}.chip.v{background:var(--grn-bg);color:var(--grn)}
+.chip.n{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+.fila{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.fila:first-child{border-top:0}
+.fila small{color:var(--mute);display:block}
+label{display:block;font-weight:600;margin:14px 0 6px;font-size:.92rem}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
+.opts button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:12px 18px;font-weight:650;cursor:pointer;min-height:44px}
+.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.full{width:100%;margin-top:18px}
+.pasos{display:grid;gap:8px;margin-top:10px}
+.paso{border:1px dashed var(--line);border-radius:8px;padding:10px 12px}
+.paso.ok{border-style:solid;border-color:var(--grn)}
+.paso strong{font-size:.92rem}
+.lin{list-style:none;margin:0;padding:0;border-left:2px solid var(--line)}
+.lin li{padding:0 0 14px 14px;position:relative}
+.lin li::before{content:"";position:absolute;left:-6px;top:7px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.lin small{color:var(--mute)}
+.nota{font-size:.82rem;color:var(--mute);margin-top:12px}
+.err-input{border-color:var(--red)!important}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (min-width:700px){main{padding:24px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mantenimiento de equipos · Coberturas Metálicas Huachipa</h1>
+  <div class="rol"><label for="rol" style="margin:0;font-weight:400">Ver como</label>
+    <select id="rol"><option value="op">Operario</option><option value="jefe" selected>Jefe de Taller</option><option value="adm">Administrador</option></select></div>
+</header>
+<nav id="nav" aria-label="Secciones"></nav>
+<main id="vista"><p class="sub">Cargando datos desde SQL Server...</p></main>
+<div id="toast" role="status"></div>
+
+<script>
+// ---- Estado conectado a la API C# + SQL Server ----
+var EQ=[], ORD=[], HIS=[], jwtToken="";
+var rol="jefe", filtro="todos", falla="Electrica", equipoHoja="";
+var ROLN={op:"Operario",jefe:"Jefe de Taller",adm:"Administrador"};
+var ROLUSER={op:"operario",jefe:"jefe",adm:"admin"};
+
+async function autenticarRol(){
+  var res = await fetch("/api/auth/login",{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({username:ROLUSER[rol], password:"123456"})
+  });
+  var data = await res.json().catch(function(){ return null; });
+  if(!res.ok) throw new Error((data&&data.error)||"Error de autenticacion");
+  jwtToken = data.token;
+}
+
+async function api(url, optsApi){
+  optsApi = optsApi || {};
+  optsApi.headers = Object.assign({}, optsApi.headers || {}, jwtToken ? {"Authorization":"Bearer "+jwtToken} : {});
+  var res = await fetch(url, optsApi);
+  var data = await res.json().catch(function(){ return null; });
+  if(!res.ok){
+    var msg = (data && data.error) ? data.error : ("Error HTTP " + res.status);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function cargarDatos(){
+  try{
+    if(!jwtToken) await autenticarRol();
+    var reqs = [api("/api/equipos")];
+    if(rol==="jefe"||rol==="adm") reqs.push(api("/api/ordenes"));
+    var res = await Promise.all(reqs);
+    var equipos = res[0];
+    var ordenes = res[1] || [];
+    EQ = equipos.map(function(e){
+      return {c:e.codigo, n:e.nombre, d:e.diasParaPreventivo, inop:e.inoperativo};
+    });
+    ORD = ordenes.map(function(o){
+      return {
+        id:o.codigoOrden, c:o.codigoEquipo, f:o.fallaDescripcion,
+        op:o.cierreOperativo, obs:o.observacionesTecnicas,
+        rep:o.repuestosServicios, costo:o.costoTotal
+      };
+    });
+    if(!equipoHoja && EQ.length) equipoHoja = EQ[0].c;
+    if(ruta()==="hoja" && equipoHoja) await cargarHistorial(equipoHoja);
+    pintar();
+  }catch(err){
+    document.getElementById("vista").innerHTML =
+      '<div class="panel"><strong>No se pudo conectar con la API</strong><p class="sub">'+err.message+'</p></div>';
+  }
+}
+
+async function cargarHistorial(codigo){
+  equipoHoja = codigo;
+  HIS = await api("/api/equipos/"+encodeURIComponent(codigo)+"/historial");
+}
+
+// ---- Utilidades ----
+function eq(c){return EQ.filter(function(e){return e.c===c})[0]}
+function est(e){ if(!e) return "v"; if(e.inop) return "r1"; if(e.d<0) return "r2"; if(e.d<=7) return "a"; return "v"; }
+function chip(e){var s=est(e);
+ if(s==="r1")return '<span class="chip r">⛔ Inoperativo</span>';
+ if(s==="r2")return '<span class="chip r">⛔ Preventivo vencido</span>';
+ if(s==="a")return '<span class="chip a">⚠ Preventivo en '+e.d+' días</span>';
+ return '<span class="chip v">✔ Operativo</span>';}
+function color(e){var s=est(e);return s[0]==="r"?"r":s}
+function toast(m){var t=document.getElementById("toast");t.textContent=m;t.className="on";setTimeout(function(){t.className=""},3000)}
+function opts(sel){return EQ.map(function(e){return '<option value="'+e.c+'"'+(e.c===sel?" selected":"")+'>'+e.c+" · "+e.n+'</option>'}).join("")}
+function fmtFecha(iso){
+  if(!iso) return "";
+  try{ return new Date(iso).toLocaleString("es-PE",{dateStyle:"short",timeStyle:"short"}); }
+  catch(_){ return iso; }
+}
+
+// ---- Rutas y permisos ----
+var RUTAS=[["dashboard","Dashboard",["op","jefe","adm"]],["incidencia","Reportar falla",["op","jefe","adm"]],
+ ["reparaciones","Reparaciones",["jefe","adm"]],["hoja","Hoja de vida",["op","jefe","adm"]]];
+function ruta(){var h=location.hash.slice(1).split("=")[0]||"dashboard";
+ var ok=RUTAS.filter(function(r){return r[0]===h&&r[2].indexOf(rol)>-1})[0];return ok?h:"dashboard"}
+
+function nav(){var cur=ruta();
+ document.getElementById("nav").innerHTML=RUTAS.filter(function(r){return r[2].indexOf(rol)>-1}).map(function(r){
+  return '<a href="#'+r[0]+'"'+(r[0]===cur?' class="on" aria-current="page"':"")+'>'+r[1]+'</a>'}).join("")}
+
+// ---- Vistas ----
+function dashboard(){
+ var n={r:0,a:0,v:0};EQ.forEach(function(e){n[color(e)]++});
+ var lista=EQ.filter(function(e){return filtro==="todos"||color(e)===filtro});
+ var b=function(k,t,v){return '<button data-f="'+k+'" aria-pressed="'+(filtro===k)+'"><b>'+v+'</b><span>'+t+'</span></button>'};
+ return '<h2>Estado de los equipos</h2><p class="sub">Los '+EQ.length+' equipos críticos desde SQL Server. Toca un contador para filtrar.</p>'+
+ '<div class="cnt">'+b("r","Atención",n.r)+b("a","Próximos",n.a)+b("v","Operativos",n.v)+'</div>'+
+ '<div class="panel">'+lista.map(function(e){return '<div class="fila"><div><strong>'+e.c+'</strong><small>'+e.n+'</small></div>'+chip(e)+'</div>'}).join("")+'</div>'+
+ (filtro!=="todos"?'<button class="btn sec" data-f="todos">Ver todos</button>':"")+
+ (rol==="adm"?'<p class="nota">Vista Administrador: aquí también irían los indicadores financieros (gasto correctivo vs. línea base).</p>':"")}
+
+function incidencia(){
+ var tipos=["Electrica","Mecanica","Ruido / vibracion","Otra"];
+ return '<h2>Reportar una falla</h2><p class="sub">Tres pasos: equipo, tipo de falla y una descripcion corta (persiste en SQL Server).</p>'+
+ '<div class="panel"><label for="eqs">1. Equipo</label><select id="eqs">'+opts(location.hash.split("=")[1]||"")+'</select>'+
+ '<label>2. Tipo de falla</label><div class="opts">'+tipos.map(function(t){return '<button data-t="'+t+'" aria-pressed="'+(t===falla)+'">'+t+'</button>'}).join("")+'</div>'+
+ '<label for="desc">3. ¿Que paso?</label><textarea id="desc" rows="3" placeholder="Ej.: salen chispas al encender"></textarea>'+
+ '<button class="btn full" id="rep">Reportar falla</button>'+
+ '<p class="nota">Al reportar, el equipo pasa a Inoperativo y se genera la orden en BD (RN01).</p></div>'}
+
+function reparaciones(){
+ return '<h2>Reparaciones</h2><p class="sub">Cierre operativo conectado a SQL Server (transacción ACID + validación de equipo Detenido).</p>'+
+ ORD.map(function(o,i){
+  var op;
+  if(o.op){
+    op='<div class="paso ok"><strong>✔ Cierre operativo</strong><small style="display:block;color:var(--mute)">'+(o.obs?o.obs:"Equipo devuelto a producción")+'</small></div>';
+  }else if(rol==="jefe"){
+    op='<div class="paso"><strong>Cierre operativo (Ejecución)</strong>'+
+      '<label for="est'+i+'" style="margin-top:8px">Estado final del equipo</label>'+
+      '<select id="est'+i+'"><option value="Operativo">Operativo</option><option value="Detenido">Detenido</option></select>'+
+      '<label for="obs'+i+'">Observaciones técnicas (obligatorio si queda Detenido)</label>'+
+      '<textarea id="obs'+i+'" rows="2" placeholder="Ej.: cambio de escobillas completado / falta repuesto X"></textarea>'+
+      '<div style="margin-top:10px"><button class="btn" data-op="'+i+'">Guardar y Finalizar Mantenimiento</button></div></div>';
+  }else{
+    op='<div class="paso"><strong>Cierre operativo</strong><small style="display:block;color:var(--mute)">Pendiente: solo el Jefe de Taller / Encargado puede certificar la reparación.</small></div>';
+  }
+
+  var fin;
+  if(o.costo!==null) fin='<div class="paso ok"><strong>✔ Cierre financiero</strong><small style="display:block;color:var(--mute)">'+(o.rep||"")+(rol==="adm"?" · S/ "+o.costo:"")+'</small></div>';
+  else if(!o.op) fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Disponible después del cierre operativo</small></div>';
+  else fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Pendiente (próximo slice: liquidación de costos por Administrador)</small></div>';
+
+  return '<div class="panel"><div class="fila" style="border:0;padding-top:0"><div><strong>'+o.id+' · '+o.c+'</strong><small>'+o.f+'</small></div></div><div class="pasos">'+op+fin+'</div></div>'}).join("")}
+
+function hoja(){
+ var sel=equipoHoja||(EQ[0]?EQ[0].c:"");
+ var e=eq(sel);
+ var exp=rol==="op"?"":'<button class="btn sec" id="exp">'+(rol==="adm"?"Exportar operativo y financiero":"Exportar operativo")+'</button>';
+ return '<h2>Hoja de vida</h2><p class="sub">Historial técnico consultado desde SQL Server.</p>'+
+ '<div class="panel"><label for="eh" style="margin-top:0">Equipo</label><select id="eh">'+opts(sel)+'</select>'+
+ '<div style="margin:14px 0 6px">'+chip(e)+'</div><small style="color:var(--mute)">'+(e?e.n:"")+'</small></div>'+
+ '<div class="panel"><ul class="lin">'+(HIS.length?HIS.map(function(x){
+   return '<li><strong>'+x.tipoEvento+'</strong> · '+x.detalle+
+   (x.observaciones?'<br><small>Obs.: '+x.observaciones+'</small>':'')+
+   '<br><small>'+fmtFecha(x.fechaRegistro)+(x.costo!=null&&rol==="adm"?" · S/ "+x.costo:"")+'</small></li>';
+ }).join(""):'<li><small>Este equipo aún no tiene eventos registrados.</small></li>')+'</ul></div>'+exp}
+
+function pintar(){
+ nav();
+ var r=ruta(), v=document.getElementById("vista");
+ v.innerHTML=({dashboard:dashboard,incidencia:incidencia,reparaciones:reparaciones,hoja:hoja})[r]();
+ enlazar(r);
+}
+
+function enlazar(r){
+ var $=function(s){return document.querySelectorAll(s)};
+ Array.prototype.forEach.call($("[data-f]"),function(b){b.onclick=function(){filtro=b.dataset.f;pintar()}});
+ Array.prototype.forEach.call($("[data-t]"),function(b){b.onclick=function(){falla=b.dataset.t;var d=document.getElementById("desc").value,s=document.getElementById("eqs").value;pintar();document.getElementById("desc").value=d;document.getElementById("eqs").value=s}});
+
+ var rep=document.getElementById("rep");
+ if(rep)rep.onclick=async function(){
+  var c=document.getElementById("eqs").value, d=document.getElementById("desc").value;
+  rep.disabled=true;
+  try{
+    var res=await api("/api/incidencias",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({codigoEquipo:c, tipoFalla:falla, descripcion:d})
+    });
+    toast(res.mensaje);
+    await cargarDatos();
+    location.hash="dashboard";
+  }catch(err){
+    toast(err.message);
+    rep.disabled=false;
+  }
+ };
+
+ Array.prototype.forEach.call($("[data-op]"),function(b){b.onclick=async function(){
+  var i=+b.dataset.op, o=ORD[i];
+  var estFinal=document.getElementById("est"+i).value;
+  var obsEl=document.getElementById("obs"+i);
+  var obs=obsEl.value;
+  obsEl.classList.remove("err-input");
+  b.disabled=true;
+  try{
+    var res=await api("/api/ordenes/"+encodeURIComponent(o.id)+"/ejecucion",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({estadoFinal:estFinal, observaciones:obs})
+    });
+    toast(res.mensaje);
+    await cargarDatos();
+  }catch(err){
+    toast(err.message);
+    if(estFinal==="Detenido") obsEl.classList.add("err-input");
+    b.disabled=false;
+  }
+ }});
+
+ var eh=document.getElementById("eh");
+ if(eh)eh.onchange=async function(){
+  await cargarHistorial(eh.value);
+  pintar();
+ };
+
+ var ex=document.getElementById("exp");
+ if(ex)ex.onclick=function(){toast("Aquí se descargaría el reporte en Excel/CSV")};
+}
+
+document.getElementById("rol").onchange=async function(){
+  rol=this.value;
+  jwtToken="";
+  await cargarDatos();
+  toast("Vista: "+ROLN[rol]+" (JWT)");
+};
+window.addEventListener("hashchange",async function(){
+  if(ruta()==="hoja" && equipoHoja) await cargarHistorial(equipoHoja);
+  pintar();
+});
+cargarDatos();
+</script>
+</body>
+</html>
