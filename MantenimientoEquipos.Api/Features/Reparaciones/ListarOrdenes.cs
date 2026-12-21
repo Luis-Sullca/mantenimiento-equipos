@@ -15,7 +15,7 @@ public static class ListarOrdenes
         string? RepuestosServicios,
         decimal? CostoTotal,
         string EstadoOrden,
-        DateTime FechaCreacion, string TipoMantenimiento, DateTime? FechaProgramada);
+        DateTime FechaCreacion, string TipoMantenimiento, DateTime? FechaProgramada, string? UsuarioRegistro);
 
     public static IEndpointRouteBuilder MapListarOrdenes(this IEndpointRouteBuilder app)
     {
@@ -42,7 +42,7 @@ public static class ListarOrdenes
                 CASE WHEN @Finanzas = 1 THEN o.RepuestosServicios ELSE NULL END AS RepuestosServicios,
                 CASE WHEN @Finanzas = 1 THEN o.CostoTotal ELSE NULL END AS CostoTotal,
                 o.EstadoOrden,
-                o.FechaCreacion, o.TipoMantenimiento, o.FechaProgramada
+                o.FechaCreacion, o.TipoMantenimiento, o.FechaProgramada, o.UsuarioRegistro
             FROM dbo.OrdenesTrabajo o
             INNER JOIN dbo.Equipos e ON e.EquipoId = o.EquipoId
             ORDER BY o.OrdenId DESC;

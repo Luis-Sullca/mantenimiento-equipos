@@ -169,3 +169,13 @@ BEGIN
     ALTER TABLE dbo.OrdenesTrabajo ADD FechaProgramada DATE NULL;
 END
 GO
+IF COL_LENGTH('dbo.OrdenesTrabajo', 'UsuarioRegistro') IS NULL
+BEGIN
+    ALTER TABLE dbo.OrdenesTrabajo ADD UsuarioRegistro NVARCHAR(120) NULL;
+END
+GO
+IF COL_LENGTH('dbo.HistorialMantenimiento', 'UsuarioRegistro') IS NULL
+BEGIN
+    ALTER TABLE dbo.HistorialMantenimiento ADD UsuarioRegistro NVARCHAR(120) NULL;
+END
+GO

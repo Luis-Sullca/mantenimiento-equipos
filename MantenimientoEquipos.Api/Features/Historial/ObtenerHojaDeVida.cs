@@ -10,7 +10,8 @@ public static class ObtenerHojaDeVida
         string Detalle,
         string? Observaciones,
         decimal? Costo,
-        DateTime FechaRegistro);
+        DateTime FechaRegistro,
+        string? UsuarioRegistro);
 
     public static IEndpointRouteBuilder MapObtenerHojaDeVida(this IEndpointRouteBuilder app)
     {
@@ -33,7 +34,8 @@ public static class ObtenerHojaDeVida
                 h.Detalle,
                 h.Observaciones,
                 CASE WHEN @Finanzas = 1 THEN h.Costo ELSE NULL END AS Costo,
-                h.FechaRegistro
+                h.FechaRegistro,
+                h.UsuarioRegistro
             FROM dbo.HistorialMantenimiento h
             INNER JOIN dbo.Equipos e ON e.EquipoId = h.EquipoId
             WHERE e.Codigo = @Codigo

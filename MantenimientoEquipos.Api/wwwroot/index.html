@@ -66,29 +66,142 @@ label{display:block;font-weight:600;margin:14px 0 6px;font-size:.92rem}
 <body>
 <header>
   <h1>Mantenimiento de equipos · Coberturas Metálicas Huachipa</h1>
-  <div class="rol"><label for="rol" style="margin:0;font-weight:400">Ver como</label>
-    <select id="rol"><option value="op">Operario</option><option value="jefe" selected>Jefe de Taller</option><option value="adm">Administrador</option></select></div>
+  <div class="rol" id="sesionInfo"></div>
 </header>
 <nav id="nav" aria-label="Secciones"></nav>
-<main id="vista"><p class="sub">Cargando datos desde SQL Server...</p></main>
+<main id="vista"><p class="sub">Verificando sesión...</p></main>
 <div id="toast" role="status"></div>
 
 <script>
 // ---- Estado conectado a la API C# + SQL Server ----
-var EQ=[], ORD=[], HIS=[], jwtToken="";
-var rol="jefe", filtro="todos", falla="Electrica", equipoHoja="";
+var SESION_KEY="me_sesion";
+var EQ=[], ORD=[], HIS=[], jwtToken="", usuarioActual=null;
+var rol="op", filtro="todos", falla="Electrica", equipoHoja="";
+var ROL_MAP={"Operario":"op","JefeTaller":"jefe","Administrador":"adm"};
 var ROLN={op:"Operario",jefe:"Jefe de Taller",adm:"Administrador"};
-var ROLUSER={op:"operario",jefe:"jefe",adm:"admin"};
 
-async function autenticarRol(){
-  var res = await fetch("/api/auth/login",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({username:ROLUSER[rol], password:"123456"})
-  });
-  var data = await res.json().catch(function(){ return null; });
-  if(!res.ok) throw new Error((data&&data.error)||"Error de autenticacion");
+function guardarSesion(data){
+  var rolCodigo = ROL_MAP[data.rol];
+  if(!rolCodigo) throw new Error("Rol no reconocido: "+data.rol);
+  usuarioActual = {
+    username: data.username,
+    nombreCompleto: data.nombreCompleto,
+    rolNombre: data.rol,
+    rol: rolCodigo
+  };
   jwtToken = data.token;
+  rol = rolCodigo;
+  sessionStorage.setItem(SESION_KEY, JSON.stringify({
+    token: data.token,
+    username: data.username,
+    nombreCompleto: data.nombreCompleto,
+    rol: data.rol
+  }));
+}
+
+function restaurarSesion(){
+  try{
+    var raw = sessionStorage.getItem(SESION_KEY);
+    if(!raw) return false;
+    var data = JSON.parse(raw);
+    if(!data || !data.token || !ROL_MAP[data.rol]) return false;
+    guardarSesion(data);
+    return true;
+  }catch(_){
+    sessionStorage.removeItem(SESION_KEY);
+    return false;
+  }
+}
+
+function cerrarSesion(mensaje){
+  sessionStorage.removeItem(SESION_KEY);
+  jwtToken = "";
+  usuarioActual = null;
+  EQ = []; ORD = []; HIS = []; equipoHoja = "";
+  mostrarLogin(mensaje);
+}
+
+function actualizarCabecera(){
+  var info = document.getElementById("sesionInfo");
+  var navEl = document.getElementById("nav");
+  if(!usuarioActual){
+    info.innerHTML = "";
+    navEl.style.display = "none";
+    return;
+  }
+  navEl.style.display = "";
+  info.innerHTML = '<span>'+escapar(usuarioActual.nombreCompleto)+' ('+escapar(ROLN[rol])+')</span>'+
+    '<button type="button" class="btn sec" id="btnSalir" style="padding:6px 10px;min-height:auto;font-size:.85rem">Cerrar sesión</button>';
+  document.getElementById("btnSalir").onclick = function(){
+    cerrarSesion();
+    toast("Sesión cerrada");
+  };
+}
+
+function mostrarLogin(mensajeError){
+  actualizarCabecera();
+  var v = document.getElementById("vista");
+  v.innerHTML =
+    '<div class="panel" style="max-width:420px;margin:24px auto">'+
+      '<h2 style="margin-top:0">Iniciar sesión</h2>'+
+      '<p class="sub">Ingresa con tu usuario y contraseña para acceder al sistema.</p>'+
+      '<form id="formLogin">'+
+        '<label for="loginUser">Usuario</label>'+
+        '<input id="loginUser" name="username" autocomplete="username" value="admin" required placeholder="Ej.: operario, jefe o admin">'+
+        '<label for="loginPass">Contraseña</label>'+
+        '<input id="loginPass" name="password" type="password" autocomplete="current-password" value="123456" required placeholder="••••••">'+
+        '<p id="loginErr" class="nota" style="color:var(--red);display:'+(mensajeError?'block':'none')+'">'+(mensajeError?escapar(mensajeError):'')+'</p>'+
+        '<button type="submit" class="btn full" id="btnLogin">Entrar</button>'+
+      '</form>'+
+      '<details style="margin-top:16px">'+
+        '<summary style="cursor:pointer;font-size:.85rem;color:var(--mute)">Usuarios de prueba (demo académica)</summary>'+
+        '<div class="opts" style="margin-top:10px">'+
+          '<button type="button" class="demo-fill" data-u="operario">Operario</button>'+
+          '<button type="button" class="demo-fill" data-u="jefe">Jefe de Taller</button>'+
+          '<button type="button" class="demo-fill" data-u="admin">Administrador</button>'+
+        '</div>'+
+        '<p class="nota">Contraseña de prueba: <code>123456</code></p>'+
+      '</details>'+
+    '</div>';
+
+  document.querySelectorAll(".demo-fill").forEach(function(btn){
+    btn.onclick = function(){
+      document.getElementById("loginUser").value = btn.dataset.u;
+      document.getElementById("loginPass").value = "123456";
+      document.getElementById("loginUser").focus();
+    };
+  });
+
+  var form = document.getElementById("formLogin");
+  form.onsubmit = async function(ev){
+    ev.preventDefault();
+    var btn = document.getElementById("btnLogin");
+    var errEl = document.getElementById("loginErr");
+    errEl.style.display = "none";
+    btn.disabled = true;
+    try{
+      var res = await fetch("/api/auth/login",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({
+          username: document.getElementById("loginUser").value.trim(),
+          password: document.getElementById("loginPass").value
+        })
+      });
+      var data = await res.json().catch(function(){ return null; });
+      if(!res.ok){
+        throw new Error((data && data.error) || "Usuario o contraseña incorrectos.");
+      }
+      guardarSesion(data);
+      actualizarCabecera();
+      await cargarDatos();
+      toast("Bienvenido, "+usuarioActual.nombreCompleto);
+    }catch(err){
+      errEl.textContent = err.message;
+      errEl.style.display = "block";
+      btn.disabled = false;
+    }
+  };
 }
 
 async function api(url, optsApi){
@@ -96,6 +209,10 @@ async function api(url, optsApi){
   optsApi.headers = Object.assign({}, optsApi.headers || {}, jwtToken ? {"Authorization":"Bearer "+jwtToken} : {});
   var res = await fetch(url, optsApi);
   var data = await res.json().catch(function(){ return null; });
+  if(res.status === 401){
+    cerrarSesion("Tu sesión expiró o no es válida. Vuelve a iniciar sesión.");
+    throw new Error("Sesión no válida");
+  }
   if(!res.ok){
     var msg = (data && data.error) ? data.error : ("Error HTTP " + res.status);
     throw new Error(msg);
@@ -104,8 +221,12 @@ async function api(url, optsApi){
 }
 
 async function cargarDatos(){
+  if(!jwtToken){
+    mostrarLogin();
+    return;
+  }
+  actualizarCabecera();
   try{
-    if(!jwtToken) await autenticarRol();
     var reqs = [api("/api/equipos")];
     if(rol==="jefe"||rol==="adm") reqs.push(api("/api/ordenes"));
     var res = await Promise.all(reqs);
@@ -118,13 +239,15 @@ async function cargarDatos(){
       return {
         id:o.codigoOrden, c:o.codigoEquipo, f:o.fallaDescripcion,
         op:o.cierreOperativo, obs:o.observacionesTecnicas,
-        rep:o.repuestosServicios, costo:o.costoTotal, tipo:o.tipoMantenimiento, fecha:o.fechaProgramada, estado:o.estadoOrden
+        rep:o.repuestosServicios, costo:o.costoTotal, tipo:o.tipoMantenimiento, fecha:o.fechaProgramada, estado:o.estadoOrden,
+        usuario:o.usuarioRegistro
       };
     });
     if(!equipoHoja && EQ.length) equipoHoja = EQ[0].c;
     if(ruta()==="hoja" && equipoHoja) await cargarHistorial(equipoHoja);
     pintar();
   }catch(err){
+    if(!jwtToken) return;
     document.getElementById("vista").innerHTML =
       '<div class="panel"><strong>No se pudo conectar con la API</strong><p class="sub">'+escapar(err.message)+'</p></div>';
   }
@@ -204,7 +327,7 @@ function reparaciones(){
   else if(!o.op) fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Disponible después del cierre operativo</small></div>';
   else fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Pendiente de liquidación por Administrador</small></div>';
 
-  return '<div class="panel"><div class="fila" style="border:0;padding-top:0"><div><strong>'+escapar(o.id)+' · '+escapar(o.c)+'</strong><small>'+escapar(o.f)+'</small></div></div><div class="pasos">'+op+fin+'</div></div>'}).join("")}
+  return '<div class="panel"><div class="fila" style="border:0;padding-top:0"><div><strong>'+escapar(o.id)+' · '+escapar(o.c)+'</strong><small>'+escapar(o.f)+(o.usuario?' · Por: '+escapar(o.usuario):'')+'</small></div></div><div class="pasos">'+op+fin+'</div></div>'}).join("")}
 
 function hoja(){
  var sel=equipoHoja||(EQ[0]?EQ[0].c:"");
@@ -216,7 +339,7 @@ function hoja(){
  '<div class="panel"><ul class="lin">'+(HIS.length?HIS.map(function(x){
    return '<li><strong>'+escapar(x.tipoEvento)+'</strong> · '+escapar(x.detalle)+
    (x.observaciones?'<br><small>Obs.: '+escapar(x.observaciones)+'</small>':'')+
-   '<br><small>'+fmtFecha(x.fechaRegistro)+(x.costo!=null&&rol==="adm"?" · S/ "+x.costo:"")+'</small></li>';
+   '<br><small>'+fmtFecha(x.fechaRegistro)+(x.usuarioRegistro?' · Por: '+escapar(x.usuarioRegistro):'')+(x.costo!=null&&rol==="adm"?" · S/ "+x.costo:"")+'</small></li>';
  }).join(""):'<li><small>Este equipo aún no tiene eventos registrados.</small></li>')+'</ul></div>'+exp}
 
 function pintar(){
@@ -282,17 +405,18 @@ function enlazar(r){
  if(ex)ex.onclick=function(){toast("Aquí se descargaría el reporte en Excel/CSV")};
 }
 
-document.getElementById("rol").onchange=async function(){
-  rol=this.value;
-  jwtToken="";
-  await cargarDatos();
-  toast("Vista: "+ROLN[rol]+" (JWT)");
-};
 window.addEventListener("hashchange",async function(){
+  if(!jwtToken) return;
   if(ruta()==="hoja" && equipoHoja) await cargarHistorial(equipoHoja);
   pintar();
 });
-cargarDatos();
+document.addEventListener("DOMContentLoaded",function(){
+  if(restaurarSesion()){
+    cargarDatos();
+  }else{
+    mostrarLogin();
+  }
+});
 </script>
 <script src="/excel.js"></script>
 <script src="/gestion.js"></script>

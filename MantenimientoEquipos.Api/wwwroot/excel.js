@@ -3,8 +3,8 @@ function descargarLibroVida() {
   const xml = s => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,"")
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
   const financiero=rol==="adm", ns="http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-  const columnas=["Fecha y hora","Tipo de evento","Detalle","Observaciones"].concat(financiero?["Costo (S/)"]:[]);
-  const letras="ABCDE", ultima=letras[columnas.length-1], equipo=EQ.find(e=>e.c===equipoHoja);
+  const columnas=["Fecha y hora","Tipo de evento","Detalle","Observaciones","Registrado por"].concat(financiero?["Costo (S/)"]:[]);
+  const letras="ABCDEF", ultima=letras[columnas.length-1], equipo=EQ.find(e=>e.c===equipoHoja);
   function celda(v,col,fila,estilo) {
     const ref=letras[col]+fila;
     if(typeof v==="number" && Number.isFinite(v)) return '<c r="'+ref+'" s="'+estilo+'"><v>'+v+'</v></c>';
@@ -26,13 +26,13 @@ function descargarLibroVida() {
   HIS.forEach((x,i)=>{
     const fecha=new Date(x.fechaRegistro);
     const texto=Number.isNaN(fecha.getTime())?x.fechaRegistro:fecha.toLocaleString("es-PE",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});
-    const valores=[texto,x.tipoEvento,x.detalle,x.observaciones].concat(financiero?[x.costo]:[]);
+    const valores=[texto,x.tipoEvento,x.detalle,x.observaciones,x.usuarioRegistro||""].concat(financiero?[x.costo]:[]);
     const lineas=Math.max(1,Math.ceil(String(x.detalle||"").length/48),Math.ceil(String(x.observaciones||"").length/42));
     const n=i+7, alto=Math.min(150,Math.max(26,lineas*16+8));
     filas+='<row r="'+n+'" ht="'+alto+'" customHeight="1">'+valores.map((v,j)=>
-      celda(v,j,n,financiero&&j===4&&typeof v==="number"?(i%2?9:8):(i%2?7:6))).join("")+'</row>';
+      celda(v,j,n,financiero&&j===5&&typeof v==="number"?(i%2?9:8):(i%2?7:6))).join("")+'</row>';
   });
-  const anchos=[25,23,50,50,18].slice(0,columnas.length).map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("");
+  const anchos=[25,20,46,44,24,18].slice(0,columnas.length).map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("");
   const hoja='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<worksheet xmlns="'+ns+'"><sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="6" topLeftCell="A7" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
     '<sheetFormatPr defaultRowHeight="18"/><cols>'+anchos+'</cols><sheetData>'+filas+'</sheetData>'+

@@ -29,6 +29,7 @@ public static class RegistrarEjecucionMantenimiento
     private static async Task<IResult> HandleAsync(
         string codigoOrden,
         Request request,
+        HttpContext context,
         SqlConnectionFactory db,
         CancellationToken ct)
     {
@@ -106,14 +107,16 @@ public static class RegistrarEjecucionMantenimiento
                     tx,
                     cancellationToken: ct));
 
+            var usuario = JwtTokenService.GetUsuarioRegistro(context.User);
+
             // 3. Registrar en el historial técnico
             await conn.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle, Observaciones)
-                    VALUES (@EquipoId, @OrdenId, 'Reparacion', @Detalle, @Observaciones);
+                    INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle, Observaciones, UsuarioRegistro)
+                    VALUES (@EquipoId, @OrdenId, 'Reparacion', @Detalle, @Observaciones, @Usuario);
                     """,
-                    new { orden.EquipoId, orden.OrdenId, Detalle = detalleTrabajo, Observaciones = observaciones },
+                    new { orden.EquipoId, orden.OrdenId, Detalle = detalleTrabajo, Observaciones = observaciones, Usuario = usuario },
                     tx,
                     cancellationToken: ct));
 

@@ -8,6 +8,8 @@ namespace MantenimientoEquipos.Api.Infrastructure;
 /// </summary>
 public static partial class DatabaseInitializer
 {
+    private static readonly SemaphoreSlim InitLock = new(1, 1);
+
     public static async Task EnsureInitializedAsync(IConfiguration configuration, ILogger logger)
     {
         var connStr = configuration.GetConnectionString("DefaultConnection")
@@ -27,33 +29,41 @@ public static partial class DatabaseInitializer
             return;
         }
 
-        // Conectar primero a 'master' para poder crear la BD si no existe en esta PC
-        builder.InitialCatalog = "master";
-        await using var masterConn = new SqlConnection(builder.ConnectionString);
-        await masterConn.OpenAsync();
-
-        var script = await File.ReadAllTextAsync(scriptPath);
-        // Permite usar una base aislada para pruebas o una base configurada por el operador.
-        var quotedName = "[" + databaseName.Replace("]", "]]") + "]";
-        var literalName = databaseName.Replace("'", "''");
-        script = script.Replace("DB_ID('MantenimientoEquiposDB')", "DB_ID('" + literalName + "')")
-            .Replace("CREATE DATABASE MantenimientoEquiposDB;", "CREATE DATABASE " + quotedName + ";")
-            .Replace("USE MantenimientoEquiposDB;", "USE " + quotedName + ";");
-        var batches = GoRegex().Split(script);
-
-        foreach (var batch in batches)
+        await InitLock.WaitAsync();
+        try
         {
-            var sql = batch.Trim();
-            if (string.IsNullOrWhiteSpace(sql))
+            // Conectar primero a 'master' para poder crear la BD si no existe en esta PC
+            builder.InitialCatalog = "master";
+            await using var masterConn = new SqlConnection(builder.ConnectionString);
+            await masterConn.OpenAsync();
+
+            var script = await File.ReadAllTextAsync(scriptPath);
+            // Permite usar una base aislada para pruebas o una base configurada por el operador.
+            var quotedName = "[" + databaseName.Replace("]", "]]") + "]";
+            var literalName = databaseName.Replace("'", "''");
+            script = script.Replace("DB_ID('MantenimientoEquiposDB')", "DB_ID('" + literalName + "')")
+                .Replace("CREATE DATABASE MantenimientoEquiposDB;", "CREATE DATABASE " + quotedName + ";")
+                .Replace("USE MantenimientoEquiposDB;", "USE " + quotedName + ";");
+            var batches = GoRegex().Split(script);
+
+            foreach (var batch in batches)
             {
-                continue;
+                var sql = batch.Trim();
+                if (string.IsNullOrWhiteSpace(sql))
+                {
+                    continue;
+                }
+
+                await using var cmd = new SqlCommand(sql, masterConn);
+                await cmd.ExecuteNonQueryAsync();
             }
 
-            await using var cmd = new SqlCommand(sql, masterConn);
-            await cmd.ExecuteNonQueryAsync();
+            logger.LogInformation("Base de datos '{Database}' verificada/inicializada correctamente.", databaseName);
         }
-
-        logger.LogInformation("Base de datos '{Database}' verificada/inicializada correctamente.", databaseName);
+        finally
+        {
+            InitLock.Release();
+        }
     }
 
     private static string? FindScriptPath()

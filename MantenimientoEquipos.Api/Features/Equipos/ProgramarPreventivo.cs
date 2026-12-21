@@ -12,7 +12,7 @@ public static class ProgramarPreventivo
             .RequireAuthorization(p => p.RequireRole("JefeTaller"));
     }
 
-    private static async Task<IResult> Programar(string codigo, Solicitud s, SqlConnectionFactory db, CancellationToken ct)
+    private static async Task<IResult> Programar(string codigo, Solicitud s, HttpContext context, SqlConnectionFactory db, CancellationToken ct)
     {
         if (s.Fecha < DateOnly.FromDateTime(DateTime.Today) || s.Fecha > DateOnly.FromDateTime(DateTime.Today.AddDays(3650)))
             return Results.BadRequest(new { error = "Seleccione una fecha desde hoy hasta los próximos diez años." });
@@ -29,12 +29,13 @@ public static class ProgramarPreventivo
         if (existe > 0) return Results.Conflict(new { error = "El equipo ya tiene un preventivo abierto." });
         var num = await conn.ExecuteScalarAsync<int>(new CommandDefinition("SELECT NEXT VALUE FOR dbo.SeqCodigoOrden;", transaction: tx, cancellationToken: ct));
         var orden = $"OC-{num:0000}";
+        var usuario = JwtTokenService.GetUsuarioRegistro(context.User);
         await conn.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO dbo.OrdenesTrabajo (CodigoOrden, EquipoId, FallaDescripcion, TipoMantenimiento, FechaProgramada)
-            VALUES (@Orden, @Id, N'Mantenimiento preventivo', 'Preventivo', @Fecha);
+            INSERT INTO dbo.OrdenesTrabajo (CodigoOrden, EquipoId, FallaDescripcion, TipoMantenimiento, FechaProgramada, UsuarioRegistro)
+            VALUES (@Orden, @Id, N'Mantenimiento preventivo', 'Preventivo', @Fecha, @Usuario);
             UPDATE dbo.Equipos SET FechaPreventivo = @Fecha,
               DiasParaPreventivo = DATEDIFF(day, CONVERT(date, SYSDATETIME()), @Fecha) WHERE EquipoId = @Id;
-            """, new { Orden = orden, Id = id, Fecha = s.Fecha.ToDateTime(TimeOnly.MinValue) }, tx, cancellationToken: ct));
+            """, new { Orden = orden, Id = id, Fecha = s.Fecha.ToDateTime(TimeOnly.MinValue), Usuario = usuario }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return Results.Ok(new { codigoOrden = orden, mensaje = "Preventivo programado." });
     }

@@ -23,6 +23,7 @@ public sealed class BasesSteps(ScenarioContext scenarioContext)
 
     private sealed record LoginResponse(string Token);
     private sealed record IncidenciaResponse(string CodigoOrden);
+    private sealed record PreventivoResponse(string CodigoOrden);
 
     [Given("que el usuario no ha iniciado sesion")]
     public void DadoNoIniciaSesion()
@@ -31,6 +32,7 @@ public sealed class BasesSteps(ScenarioContext scenarioContext)
     }
 
     [Given("que el usuario inicia sesion como {string}")]
+    [When("el usuario inicia sesion como {string}")]
     public async Task DadoIniciaSesion(string username)
     {
         var resp = await Client.PostAsJsonAsync("/api/auth/login", new { username, password = "123456" });
@@ -197,5 +199,72 @@ public sealed class BasesSteps(ScenarioContext scenarioContext)
             observaciones
         });
         _lastBody = await _lastResponse.Content.ReadAsStringAsync();
+    }
+
+    [When("programa un preventivo para el equipo {string} en {int} dias")]
+    [When("vuelve a programar un preventivo para el equipo {string} en {int} dias")]
+    public async Task CuandoProgramaPreventivo(string codigoEquipo, int dias)
+    {
+        var fecha = DateOnly.FromDateTime(DateTime.Today.AddDays(dias));
+        _lastResponse = await Client.PostAsJsonAsync($"/api/equipos/{codigoEquipo}/preventivo", new
+        {
+            fecha = fecha.ToString("yyyy-MM-dd")
+        });
+        _lastBody = await _lastResponse.Content.ReadAsStringAsync();
+        if (_lastResponse.IsSuccessStatusCode && !string.IsNullOrWhiteSpace(_lastBody))
+        {
+            var data = JsonSerializer.Deserialize<PreventivoResponse>(_lastBody, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+            if (data is not null && !string.IsNullOrWhiteSpace(data.CodigoOrden))
+            {
+                _createdOrderCode = data.CodigoOrden;
+                CreatedOrders.Add(data.CodigoOrden);
+            }
+        }
+    }
+
+    [When("intenta registrar el cierre financiero de la orden {string} con repuestos {string} y costo {decimal}")]
+    public async Task CuandoIntentaCierreFinanciero(string codigoOrden, string repuestosServicios, decimal costoTotal)
+    {
+        _lastResponse = await Client.PostAsJsonAsync($"/api/ordenes/{codigoOrden}/cierre-financiero", new
+        {
+            repuestosServicios,
+            costoTotal
+        });
+        _lastBody = await _lastResponse.Content.ReadAsStringAsync();
+    }
+
+    [When("registra el cierre financiero de la orden generada con repuestos {string} y costo {decimal}")]
+    public async Task CuandoRegistraCierreFinancieroGenerada(string repuestosServicios, decimal costoTotal)
+    {
+        Assert.False(string.IsNullOrEmpty(_createdOrderCode));
+        await CuandoIntentaCierreFinanciero(_createdOrderCode!, repuestosServicios, costoTotal);
+    }
+
+    [Then("la operacion debe ser rechazada por conflicto")]
+    public void EntoncesRechazadaPorConflicto()
+    {
+        Assert.NotNull(_lastResponse);
+        Assert.Equal(HttpStatusCode.Conflict, _lastResponse.StatusCode);
+    }
+
+    [Then("el evento de {string} debe registrar el usuario {string}")]
+    public async Task EntoncesEventoRegistraUsuario(string tipoEvento, string usuarioEsperado)
+    {
+        var db = scenarioContext.Get<SqlConnectionFactory>("DbFactory");
+        await using var conn = await db.CreateOpenConnectionAsync();
+        var usuarioActual = await conn.ExecuteScalarAsync<string?>(
+            """
+            SELECT TOP 1 h.UsuarioRegistro
+            FROM dbo.HistorialMantenimiento h
+            INNER JOIN dbo.OrdenesTrabajo o ON o.OrdenId = h.OrdenId
+            WHERE o.CodigoOrden = @CodigoOrden
+              AND h.TipoEvento = @TipoEvento
+            ORDER BY h.HistorialId DESC;
+            """,
+            new { CodigoOrden = _createdOrderCode, TipoEvento = tipoEvento });
+        Assert.Equal(usuarioEsperado, usuarioActual);
     }
 }

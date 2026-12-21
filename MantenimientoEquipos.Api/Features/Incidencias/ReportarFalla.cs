@@ -25,6 +25,7 @@ public static class ReportarFalla
 
     private static async Task<IResult> HandleAsync(
         Request request,
+        HttpContext context,
         SqlConnectionFactory db,
         CancellationToken ct)
     {
@@ -72,15 +73,17 @@ public static class ReportarFalla
                     tx,
                     cancellationToken: ct));
 
+            var usuario = JwtTokenService.GetUsuarioRegistro(context.User);
+
             // 2. Crear orden de trabajo pendiente
             var ordenId = await conn.ExecuteScalarAsync<int>(
                 new CommandDefinition(
                     """
-                    INSERT INTO dbo.OrdenesTrabajo (CodigoOrden, EquipoId, FallaDescripcion, TipoMantenimiento, CierreOperativo, EstadoOrden)
+                    INSERT INTO dbo.OrdenesTrabajo (CodigoOrden, EquipoId, FallaDescripcion, TipoMantenimiento, CierreOperativo, EstadoOrden, UsuarioRegistro)
                     OUTPUT INSERTED.OrdenId
-                    VALUES (@CodigoOrden, @EquipoId, @FallaDescripcion, 'Correctivo', 0, 'Pendiente');
+                    VALUES (@CodigoOrden, @EquipoId, @FallaDescripcion, 'Correctivo', 0, 'Pendiente', @Usuario);
                     """,
-                    new { CodigoOrden = codigoOrden, EquipoId = equipoId.Value, FallaDescripcion = fallaCompleta },
+                    new { CodigoOrden = codigoOrden, EquipoId = equipoId.Value, FallaDescripcion = fallaCompleta, Usuario = usuario },
                     tx,
                     cancellationToken: ct));
 
@@ -88,10 +91,10 @@ public static class ReportarFalla
             await conn.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle)
-                    VALUES (@EquipoId, @OrdenId, 'Incidencia', @Detalle);
+                    INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle, UsuarioRegistro)
+                    VALUES (@EquipoId, @OrdenId, 'Incidencia', @Detalle, @Usuario);
                     """,
-                    new { EquipoId = equipoId.Value, OrdenId = ordenId, Detalle = fallaCompleta },
+                    new { EquipoId = equipoId.Value, OrdenId = ordenId, Detalle = fallaCompleta, Usuario = usuario },
                     tx,
                     cancellationToken: ct));
 

@@ -12,7 +12,7 @@ public static class CierreFinanciero
             .RequireAuthorization(p => p.RequireRole("Administrador"));
     }
 
-    private static async Task<IResult> Guardar(string codigo, Solicitud s, SqlConnectionFactory db, CancellationToken ct)
+    private static async Task<IResult> Guardar(string codigo, Solicitud s, HttpContext context, SqlConnectionFactory db, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(s.RepuestosServicios) || s.RepuestosServicios.Trim().Length > 300 ||
             s.CostoTotal < 0 || s.CostoTotal > 99999999.99m || decimal.Round(s.CostoTotal, 2) != s.CostoTotal)
@@ -26,12 +26,13 @@ public static class CierreFinanciero
         if (orden is null) return Results.NotFound(new { error = "Orden no encontrada." });
         if (orden.EstadoOrden != "CierreOperativo")
             return Results.Conflict(new { error = "La orden debe tener cierre operativo y no estar completada." });
+        var usuario = JwtTokenService.GetUsuarioRegistro(context.User);
         await conn.ExecuteAsync(new CommandDefinition("""
             UPDATE dbo.OrdenesTrabajo SET RepuestosServicios = @Rep, CostoTotal = @Costo, EstadoOrden = 'Completado'
             WHERE OrdenId = @Id;
-            INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle, Costo)
-            VALUES (@EquipoId, @Id, 'CierreFinanciero', @Rep, @Costo);
-            """, new { Rep = s.RepuestosServicios.Trim(), Costo = s.CostoTotal, Id = orden.OrdenId, orden.EquipoId }, tx, cancellationToken: ct));
+            INSERT INTO dbo.HistorialMantenimiento (EquipoId, OrdenId, TipoEvento, Detalle, Costo, UsuarioRegistro)
+            VALUES (@EquipoId, @Id, 'CierreFinanciero', @Rep, @Costo, @Usuario);
+            """, new { Rep = s.RepuestosServicios.Trim(), Costo = s.CostoTotal, Id = orden.OrdenId, orden.EquipoId, Usuario = usuario }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return Results.Ok(new { mensaje = "Cierre financiero registrado." });
     }

@@ -44,6 +44,11 @@ public sealed class JwtTokenService(IConfiguration configuration)
         var bytes = Encoding.UTF8.GetBytes($"MantenimientoHuachipa2026:{password}");
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
+
+    public static string? GetUsuarioRegistro(ClaimsPrincipal user) =>
+        user.FindFirst("nombre")?.Value
+        ?? user.Identity?.Name
+        ?? user.FindFirst(JwtRegisteredClaimNames.UniqueName)?.Value;
 }
 
 /// <summary>
