@@ -61,9 +61,12 @@ app.UseAuthorization();
 // Vertical Slices
 app.MapLogin();
 app.MapListarEquipos();
+app.MapGestionEquipos();
+app.MapProgramarPreventivo();
 app.MapReportarFalla();
 app.MapListarOrdenes();
 app.MapRegistrarEjecucionMantenimiento();
+app.MapCierreFinanciero();
 app.MapObtenerHojaDeVida();
 
 app.Run();

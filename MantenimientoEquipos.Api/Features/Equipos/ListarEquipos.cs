@@ -27,7 +27,7 @@ public static class ListarEquipos
         CancellationToken ct)
     {
         const string sql = """
-            SELECT EquipoId, Codigo, Nombre, DiasParaPreventivo, Inoperativo
+            SELECT EquipoId, Codigo, Nombre, COALESCE(DATEDIFF(day, CONVERT(date, SYSDATETIME()), FechaPreventivo), DiasParaPreventivo) AS DiasParaPreventivo, Inoperativo
             FROM dbo.Equipos
             ORDER BY EquipoId;
             """;

@@ -21,7 +21,26 @@ Proyecto Integrador III — Empresa de Coberturas Metálicas (Huachipa).
 - `jefe` (Rol: `JefeTaller`)
 - `admin` (Rol: `Administrador`)
 
-## Qué falta por implementar
-1. **Cierre financiero (Administrador):** Endpoint y vista para registrar `RepuestosServicios` y `CostoTotal` y pasar la orden de `CierreOperativo` a `Completado`.
-2. **Exportación de reportes (CSV/Excel):** Descarga real desde la vista de Hoja de vida.
-3. **Gestión de equipos y programación de preventivos:** Registro/edición de equipos (Administrador) y programación de fechas preventivas (Jefe de Taller).
+## Funciones implementadas
+
+- Operario: consulta equipos, reporta fallas y consulta la hoja de vida.
+- Jefe de Taller: registra el cierre operativo y programa preventivos desde la sección Preventivos. Cada programación crea una orden de trabajo. Un equipo no puede tener dos preventivos abiertos.
+- Administrador: registra equipos, edita sus nombres y liquida órdenes con cierre operativo indicando repuestos, servicios y costo total.
+- Jefe y administrador: descargan la hoja de vida en formato Excel (.xlsx). El costo se incluye únicamente para el administrador.
+
+La aplicación actualiza las tablas existentes al iniciar mediante el script SQL idempotente. La fecha de preventivo se guarda en la base y los días restantes se calculan al consultar.
+
+## API adicional
+
+| Método | Ruta | Rol |
+|---|---|---|
+| POST | /api/equipos | Administrador |
+| PUT | /api/equipos/{codigo} | Administrador |
+| POST | /api/equipos/{codigo}/preventivo | JefeTaller |
+| POST | /api/ordenes/{codigo}/cierre-financiero | Administrador |
+
+La selección de rol y las credenciales automáticas de la interfaz son para demostración académica. Para producción se requiere un inicio de sesión real y secretos administrados de forma segura.
+
+## Pruebas
+
+Ejecutar dotnet test MantenimientoEquipos.Tests requiere SQL Server o LocalDB accesible. Los escenarios modifican datos, por lo que se recomienda configurar ConnectionStrings__DefaultConnection con una base exclusiva de pruebas.

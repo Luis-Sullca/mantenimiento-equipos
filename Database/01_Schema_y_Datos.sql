@@ -156,3 +156,16 @@ BEGIN
     (@Sold01H, NULL,   'Preventivo', N'Limpieza y calibracion', N'Revision periodica sin novedades', NULL, DATEADD(MONTH, -2, SYSDATETIME()));
 END
 GO
+
+-- Migracion compatible con bases existentes.
+IF COL_LENGTH('dbo.Equipos', 'FechaPreventivo') IS NULL
+BEGIN
+    ALTER TABLE dbo.Equipos ADD FechaPreventivo DATE NULL;
+    EXEC('UPDATE dbo.Equipos SET FechaPreventivo = DATEADD(day, DiasParaPreventivo, CONVERT(date, SYSDATETIME()))');
+END
+GO
+IF COL_LENGTH('dbo.OrdenesTrabajo', 'FechaProgramada') IS NULL
+BEGIN
+    ALTER TABLE dbo.OrdenesTrabajo ADD FechaProgramada DATE NULL;
+END
+GO

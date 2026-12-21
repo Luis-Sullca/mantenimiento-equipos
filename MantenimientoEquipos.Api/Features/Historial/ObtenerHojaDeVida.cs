@@ -24,7 +24,7 @@ public static class ObtenerHojaDeVida
 
     private static async Task<IResult> HandleAsync(
         string codigo,
-        SqlConnectionFactory db,
+        HttpContext context, SqlConnectionFactory db,
         CancellationToken ct)
     {
         const string sql = """
@@ -32,7 +32,7 @@ public static class ObtenerHojaDeVida
                 h.TipoEvento,
                 h.Detalle,
                 h.Observaciones,
-                h.Costo,
+                CASE WHEN @Finanzas = 1 THEN h.Costo ELSE NULL END AS Costo,
                 h.FechaRegistro
             FROM dbo.HistorialMantenimiento h
             INNER JOIN dbo.Equipos e ON e.EquipoId = h.EquipoId
@@ -42,7 +42,7 @@ public static class ObtenerHojaDeVida
 
         await using var conn = await db.CreateOpenConnectionAsync(ct);
         var eventos = await conn.QueryAsync<EventoDto>(
-            new CommandDefinition(sql, new { Codigo = codigo.Trim() }, cancellationToken: ct));
+            new CommandDefinition(sql, new { Codigo = codigo.Trim(), Finanzas = context.User.IsInRole("Administrador") }, cancellationToken: ct));
         return Results.Ok(eventos);
     }
 }

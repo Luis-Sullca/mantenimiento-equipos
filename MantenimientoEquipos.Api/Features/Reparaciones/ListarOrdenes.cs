@@ -15,7 +15,7 @@ public static class ListarOrdenes
         string? RepuestosServicios,
         decimal? CostoTotal,
         string EstadoOrden,
-        DateTime FechaCreacion);
+        DateTime FechaCreacion, string TipoMantenimiento, DateTime? FechaProgramada);
 
     public static IEndpointRouteBuilder MapListarOrdenes(this IEndpointRouteBuilder app)
     {
@@ -28,7 +28,7 @@ public static class ListarOrdenes
     }
 
     private static async Task<IResult> HandleAsync(
-        SqlConnectionFactory db,
+        HttpContext context, SqlConnectionFactory db,
         CancellationToken ct)
     {
         const string sql = """
@@ -39,17 +39,17 @@ public static class ListarOrdenes
                 o.FallaDescripcion,
                 o.CierreOperativo,
                 o.ObservacionesTecnicas,
-                o.RepuestosServicios,
-                o.CostoTotal,
+                CASE WHEN @Finanzas = 1 THEN o.RepuestosServicios ELSE NULL END AS RepuestosServicios,
+                CASE WHEN @Finanzas = 1 THEN o.CostoTotal ELSE NULL END AS CostoTotal,
                 o.EstadoOrden,
-                o.FechaCreacion
+                o.FechaCreacion, o.TipoMantenimiento, o.FechaProgramada
             FROM dbo.OrdenesTrabajo o
             INNER JOIN dbo.Equipos e ON e.EquipoId = o.EquipoId
             ORDER BY o.OrdenId DESC;
             """;
 
         await using var conn = await db.CreateOpenConnectionAsync(ct);
-        var ordenes = await conn.QueryAsync<OrdenDto>(new CommandDefinition(sql, cancellationToken: ct));
+        var ordenes = await conn.QueryAsync<OrdenDto>(new CommandDefinition(sql, new { Finanzas = context.User.IsInRole("Administrador") }, cancellationToken: ct));
         return Results.Ok(ordenes);
     }
 }

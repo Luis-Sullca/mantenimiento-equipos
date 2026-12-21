@@ -118,7 +118,7 @@ async function cargarDatos(){
       return {
         id:o.codigoOrden, c:o.codigoEquipo, f:o.fallaDescripcion,
         op:o.cierreOperativo, obs:o.observacionesTecnicas,
-        rep:o.repuestosServicios, costo:o.costoTotal
+        rep:o.repuestosServicios, costo:o.costoTotal, tipo:o.tipoMantenimiento, fecha:o.fechaProgramada, estado:o.estadoOrden
       };
     });
     if(!equipoHoja && EQ.length) equipoHoja = EQ[0].c;
@@ -126,7 +126,7 @@ async function cargarDatos(){
     pintar();
   }catch(err){
     document.getElementById("vista").innerHTML =
-      '<div class="panel"><strong>No se pudo conectar con la API</strong><p class="sub">'+err.message+'</p></div>';
+      '<div class="panel"><strong>No se pudo conectar con la API</strong><p class="sub">'+escapar(err.message)+'</p></div>';
   }
 }
 
@@ -145,7 +145,7 @@ function chip(e){var s=est(e);
  return '<span class="chip v">✔ Operativo</span>';}
 function color(e){var s=est(e);return s[0]==="r"?"r":s}
 function toast(m){var t=document.getElementById("toast");t.textContent=m;t.className="on";setTimeout(function(){t.className=""},3000)}
-function opts(sel){return EQ.map(function(e){return '<option value="'+e.c+'"'+(e.c===sel?" selected":"")+'>'+e.c+" · "+e.n+'</option>'}).join("")}
+function opts(sel){return EQ.map(function(e){return '<option value="'+escapar(e.c)+'"'+(e.c===sel?" selected":"")+'>'+escapar(e.c)+" · "+escapar(e.n)+'</option>'}).join("")}
 function fmtFecha(iso){
   if(!iso) return "";
   try{ return new Date(iso).toLocaleString("es-PE",{dateStyle:"short",timeStyle:"short"}); }
@@ -169,7 +169,7 @@ function dashboard(){
  var b=function(k,t,v){return '<button data-f="'+k+'" aria-pressed="'+(filtro===k)+'"><b>'+v+'</b><span>'+t+'</span></button>'};
  return '<h2>Estado de los equipos</h2><p class="sub">Los '+EQ.length+' equipos críticos desde SQL Server. Toca un contador para filtrar.</p>'+
  '<div class="cnt">'+b("r","Atención",n.r)+b("a","Próximos",n.a)+b("v","Operativos",n.v)+'</div>'+
- '<div class="panel">'+lista.map(function(e){return '<div class="fila"><div><strong>'+e.c+'</strong><small>'+e.n+'</small></div>'+chip(e)+'</div>'}).join("")+'</div>'+
+ '<div class="panel">'+lista.map(function(e){return '<div class="fila"><div><strong>'+escapar(e.c)+'</strong><small>'+escapar(e.n)+'</small></div>'+chip(e)+'</div>'}).join("")+'</div>'+
  (filtro!=="todos"?'<button class="btn sec" data-f="todos">Ver todos</button>':"")+
  (rol==="adm"?'<p class="nota">Vista Administrador: aquí también irían los indicadores financieros (gasto correctivo vs. línea base).</p>':"")}
 
@@ -187,7 +187,7 @@ function reparaciones(){
  ORD.map(function(o,i){
   var op;
   if(o.op){
-    op='<div class="paso ok"><strong>✔ Cierre operativo</strong><small style="display:block;color:var(--mute)">'+(o.obs?o.obs:"Equipo devuelto a producción")+'</small></div>';
+    op='<div class="paso ok"><strong>✔ Cierre operativo</strong><small style="display:block;color:var(--mute)">'+(o.obs?escapar(o.obs):"Equipo devuelto a producción")+'</small></div>';
   }else if(rol==="jefe"){
     op='<div class="paso"><strong>Cierre operativo (Ejecución)</strong>'+
       '<label for="est'+i+'" style="margin-top:8px">Estado final del equipo</label>'+
@@ -200,22 +200,22 @@ function reparaciones(){
   }
 
   var fin;
-  if(o.costo!==null) fin='<div class="paso ok"><strong>✔ Cierre financiero</strong><small style="display:block;color:var(--mute)">'+(o.rep||"")+(rol==="adm"?" · S/ "+o.costo:"")+'</small></div>';
+  if(o.estado==="Completado") fin='<div class="paso ok"><strong>✔ Cierre financiero</strong><small style="display:block;color:var(--mute)">'+escapar(o.rep||"")+(rol==="adm"?" · S/ "+o.costo:"")+'</small></div>';
   else if(!o.op) fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Disponible después del cierre operativo</small></div>';
-  else fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Pendiente (próximo slice: liquidación de costos por Administrador)</small></div>';
+  else fin='<div class="paso"><strong>Cierre financiero</strong><small style="display:block;color:var(--mute)">Pendiente de liquidación por Administrador</small></div>';
 
-  return '<div class="panel"><div class="fila" style="border:0;padding-top:0"><div><strong>'+o.id+' · '+o.c+'</strong><small>'+o.f+'</small></div></div><div class="pasos">'+op+fin+'</div></div>'}).join("")}
+  return '<div class="panel"><div class="fila" style="border:0;padding-top:0"><div><strong>'+escapar(o.id)+' · '+escapar(o.c)+'</strong><small>'+escapar(o.f)+'</small></div></div><div class="pasos">'+op+fin+'</div></div>'}).join("")}
 
 function hoja(){
  var sel=equipoHoja||(EQ[0]?EQ[0].c:"");
  var e=eq(sel);
- var exp=rol==="op"?"":'<button class="btn sec" id="exp">'+(rol==="adm"?"Exportar operativo y financiero":"Exportar operativo")+'</button>';
+ var exp=rol==="op"?"":'<button class="btn sec" id="exp">'+(rol==="adm"?"Descargar Excel operativo y financiero":"Descargar Excel operativo")+'</button>';
  return '<h2>Hoja de vida</h2><p class="sub">Historial técnico consultado desde SQL Server.</p>'+
  '<div class="panel"><label for="eh" style="margin-top:0">Equipo</label><select id="eh">'+opts(sel)+'</select>'+
  '<div style="margin:14px 0 6px">'+chip(e)+'</div><small style="color:var(--mute)">'+(e?e.n:"")+'</small></div>'+
  '<div class="panel"><ul class="lin">'+(HIS.length?HIS.map(function(x){
-   return '<li><strong>'+x.tipoEvento+'</strong> · '+x.detalle+
-   (x.observaciones?'<br><small>Obs.: '+x.observaciones+'</small>':'')+
+   return '<li><strong>'+escapar(x.tipoEvento)+'</strong> · '+escapar(x.detalle)+
+   (x.observaciones?'<br><small>Obs.: '+escapar(x.observaciones)+'</small>':'')+
    '<br><small>'+fmtFecha(x.fechaRegistro)+(x.costo!=null&&rol==="adm"?" · S/ "+x.costo:"")+'</small></li>';
  }).join(""):'<li><small>Este equipo aún no tiene eventos registrados.</small></li>')+'</ul></div>'+exp}
 
@@ -294,5 +294,9 @@ window.addEventListener("hashchange",async function(){
 });
 cargarDatos();
 </script>
+<script src="/excel.js"></script>
+<script src="/gestion.js"></script>
 </body>
 </html>
+
+

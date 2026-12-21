@@ -33,6 +33,12 @@ public static partial class DatabaseInitializer
         await masterConn.OpenAsync();
 
         var script = await File.ReadAllTextAsync(scriptPath);
+        // Permite usar una base aislada para pruebas o una base configurada por el operador.
+        var quotedName = "[" + databaseName.Replace("]", "]]") + "]";
+        var literalName = databaseName.Replace("'", "''");
+        script = script.Replace("DB_ID('MantenimientoEquiposDB')", "DB_ID('" + literalName + "')")
+            .Replace("CREATE DATABASE MantenimientoEquiposDB;", "CREATE DATABASE " + quotedName + ";")
+            .Replace("USE MantenimientoEquiposDB;", "USE " + quotedName + ";");
         var batches = GoRegex().Split(script);
 
         foreach (var batch in batches)
